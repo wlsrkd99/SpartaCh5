@@ -20,6 +20,7 @@ public:
 	ABaseItem();
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void OnConstruction(const FTransform& Transform) override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
@@ -34,6 +35,9 @@ protected:
 	UNiagaraSystem* PickupParticle;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item|Effects")
 	USoundBase* PickupSound;
+
+	void ConfigureItemCollision();
+	bool IsValidActivator(AActor* OtherActor) const;
 
 	UFUNCTION()
 	virtual void OnItemOverlap(

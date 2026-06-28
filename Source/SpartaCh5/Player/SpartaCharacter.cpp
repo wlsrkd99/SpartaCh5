@@ -1,6 +1,7 @@
 #include "SpartaCharacter.h"
 #include "SpartaPlayerController.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "EnhancedInputComponent.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetComponent.h"
@@ -13,6 +14,7 @@ ASpartaCharacter::ASpartaCharacter()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	Tags.AddUnique(TEXT("Player"));
+	GetCapsuleComponent()->SetGenerateOverlapEvents(true);
 	
 	SpringArmComp = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArmComp->SetupAttachment(RootComponent);
@@ -39,6 +41,17 @@ ASpartaCharacter::ASpartaCharacter()
 void ASpartaCharacter::BeginPlay()
 {
     Super::BeginPlay();
+
+    Tags.AddUnique(TEXT("Player"));
+    GetCapsuleComponent()->SetGenerateOverlapEvents(true);
+
+    UE_LOG(LogTemp, Warning, TEXT("[CharacterCollision] %s BeginPlay. HasPlayerTag=%s, CapsuleCollisionEnabled=%d, GenerateOverlap=%s, ObjectType=%d"),
+        *GetName(),
+        ActorHasTag(TEXT("Player")) ? TEXT("true") : TEXT("false"),
+        static_cast<int32>(GetCapsuleComponent()->GetCollisionEnabled()),
+        GetCapsuleComponent()->GetGenerateOverlapEvents() ? TEXT("true") : TEXT("false"),
+        static_cast<int32>(GetCapsuleComponent()->GetCollisionObjectType()));
+
     UpdateOverheadHP();
 }
 
