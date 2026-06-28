@@ -6,6 +6,36 @@
 #include "GameFramework/GameStateBase.h"
 #include "SpartaGameStateBase.generated.h"
 
+USTRUCT(BlueprintType)
+struct FWaveConfig
+{
+	GENERATED_BODY()
+
+public:
+	FWaveConfig()
+		: WaveDuration(30.0f),
+		  ItemToSpawn(20),
+		  TargetScore(100)
+	{
+	}
+
+	FWaveConfig(float InWaveDuration, int32 InItemToSpawn, int32 InTargetScore)
+		: WaveDuration(InWaveDuration),
+		  ItemToSpawn(InItemToSpawn),
+		  TargetScore(InTargetScore)
+	{
+	}
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wave")
+	float WaveDuration;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wave")
+	int32 ItemToSpawn;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wave")
+	int32 TargetScore;
+};
+
 /**
  * 
  */
@@ -33,6 +63,10 @@ public:
 	int32 MaxLevels;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
 	TArray<FName> LevelMapNames;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Wave")
+	int32 CurrentWaveIndex;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wave")
+	TArray<FWaveConfig> WaveConfigs;
 	
 	FTimerHandle LevelTimerHandle;
 	FTimerHandle HUDUpdateTimerHandle;
@@ -45,8 +79,10 @@ public:
 	void OnGameOver();
 	
 	void StartLevel();
+	void StartWave();
 	void OnLevelTimeUp();
 	void OnCoinCollected();
+	void EndWave();
 	void EndLevel();
 	void UpdateHUD();
 };

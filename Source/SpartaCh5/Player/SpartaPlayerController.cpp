@@ -1,10 +1,8 @@
 #include "SpartaPlayerController.h"
 #include "EnhancedInputSubsystems.h"
 #include "Blueprint/UserWidget.h"
-#include "Components/TextBlock.h"
-#include "Kismet/GameplayStatics.h"
-#include "SpartaCh5/GameInstance/SpartaGameInstance.h"
 #include "SpartaCh5/GameState/SpartaGameStateBase.h"
+#include "SpartaCh5/UI/MainMenuUI.h"
 
 ASpartaPlayerController::ASpartaPlayerController()
 	: InputMappingContext(nullptr),
@@ -74,36 +72,14 @@ void ASpartaPlayerController::ShowMainMenu(bool bIsRestart)
 
 			bShowMouseCursor = true;
 			SetInputMode(FInputModeUIOnly());
-		}
 
-		if (UTextBlock* ButtonText = Cast<UTextBlock>(MainMenuWidgetInstance->GetWidgetFromName(TEXT("Text_StartButton"))))
-		{
-			if (bIsRestart)
+			if (UMainMenuUI* MainMenuUI = Cast<UMainMenuUI>(MainMenuWidgetInstance))
 			{
-				ButtonText->SetText(FText::FromString(TEXT("Restart")));
+				MainMenuUI->SetupMenu(bIsRestart);
 			}
 			else
 			{
-				ButtonText->SetText(FText::FromString(TEXT("Start")));
-			}
-		}
-		
-		if (bIsRestart)
-		{
-			UFunction* PlayAnimFunc = MainMenuWidgetInstance->FindFunction(FName("PlayGameOverAnim"));
-			if (PlayAnimFunc)
-			{
-				MainMenuWidgetInstance->ProcessEvent(PlayAnimFunc, nullptr);
-			}
-			
-			if (UTextBlock* TotalScoreText = Cast<UTextBlock>(MainMenuWidgetInstance->GetWidgetFromName("Text_TotalScore")))
-			{
-				if (USpartaGameInstance* SpartaGameInstance = Cast<USpartaGameInstance>(UGameplayStatics::GetGameInstance(this)))
-				{
-					TotalScoreText->SetText(FText::FromString(
-						FString::Printf(TEXT("Total Score: %d"), SpartaGameInstance->TotalScore)
-					));
-				}
+				UE_LOG(LogTemp, Warning, TEXT("[Menu] MainMenuWidgetClass is not based on UMainMenuUI."));
 			}
 		}
 	}
@@ -142,15 +118,3 @@ void ASpartaPlayerController::ShowGameHUD()
 	}
 }
 
-// 게임 시작 - BasicLevel 오픈, GameInstance 데이터 리셋
-void ASpartaPlayerController::StartGame()
-{
-	if (USpartaGameInstance* SpartaGameInstance = Cast<USpartaGameInstance>(UGameplayStatics::GetGameInstance(this)))
-	{
-		SpartaGameInstance->CurrentLevelIndex = 0;
-		SpartaGameInstance->TotalScore = 0;
-	}
-
-	UGameplayStatics::OpenLevel(GetWorld(), FName("Level1"));
-	SetPause(false);
-}

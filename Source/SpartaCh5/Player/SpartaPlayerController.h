@@ -45,8 +45,6 @@ public:
 	void ShowGameHUD();
 	UFUNCTION(BlueprintCallable, Category = "Menu")
 	void ShowMainMenu(bool bIsRestart);
-	UFUNCTION(BlueprintCallable, Category = "Menu")
-	void StartGame();
 	
 protected:
 	virtual void BeginPlay() override;
