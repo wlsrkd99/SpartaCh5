@@ -8,6 +8,8 @@
 #include "BaseItem.generated.h"
 
 class USphereComponent;
+class UNiagaraSystem;
+class USoundBase;
 
 UCLASS()
 class SPARTACH5_API ABaseItem : public AActor, public IItemInterface
@@ -18,6 +20,8 @@ public:
 	ABaseItem();
 
 protected:
+	virtual void OnConstruction(const FTransform& Transform) override;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
 	FName ItemType;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
@@ -26,7 +30,12 @@ protected:
 	USphereComponent* Collision;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|Component")
 	UStaticMeshComponent* StaticMesh;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item|Effects")
+	UNiagaraSystem* PickupParticle;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item|Effects")
+	USoundBase* PickupSound;
 
+	UFUNCTION()
 	virtual void OnItemOverlap(
 	 UPrimitiveComponent* OverlappedComp,
 	 AActor* OtherActor,
@@ -34,6 +43,7 @@ protected:
 	 int32 OtherBodyIndex,
 	 bool bFromSweep,
 	 const FHitResult& SweepResult) override;
+	UFUNCTION()
 	virtual void OnItemEndOverlap(
 	UPrimitiveComponent* OverlappedComp,
 	AActor* OtherActor,

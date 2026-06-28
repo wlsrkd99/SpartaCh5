@@ -8,6 +8,8 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UWidgetComponent;
+class UInputMappingContext;
 struct FInputActionValue;
 
 UCLASS()
@@ -23,6 +25,8 @@ public:
 	USpringArmComponent* SpringArmComp;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Camera")
 	UCameraComponent* CameraComp;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "UI")
+	UWidgetComponent* OverheadWidget;
 	
 	// 현재 체력을 가져오는 함수
 	UFUNCTION(BlueprintPure, Category = "Health")
@@ -32,9 +36,17 @@ public:
 	void AddHealth(float Amount);
 	
 protected:
-	// Called to bind functionality to input
+	// 최대 체력
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
+	float MaxHealth;
+	// 현재 체력
+	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Health")
+	float Health;
+	
+	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+	
 	UFUNCTION()
 	void Move(const FInputActionValue& value);
 	UFUNCTION()
@@ -48,16 +60,8 @@ protected:
 	UFUNCTION()
 	void StopSprint(const FInputActionValue& value);
 	
-	// 최대 체력
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
-	float MaxHealth;
-	// 현재 체력
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Health")
-	float Health;
-	
-	UFUNCTION(BlueprintCallable, Category = "Health")
-	virtual void OnDeath();
-	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+	void OnDeath();
+	void UpdateOverheadHP();
 
 private:
 	float NormalSpeed;

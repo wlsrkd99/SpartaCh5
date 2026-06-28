@@ -1,7 +1,12 @@
 
 #include "SpartaGameStateBase.h"
+
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
 #include "Kismet/GameplayStatics.h"
+#include "SpartaCh5/GameInstance/SpartaGameInstance.h"
 #include "SpartaCh5/Item/Coin/CoinItem.h"
+#include "SpartaCh5/Player/SpartaPlayerController.h"
 #include "SpartaCh5/Spawn/SpawnVolume.h"
 
 ASpartaGameStateBase::ASpartaGameStateBase()
@@ -18,8 +23,16 @@ void ASpartaGameStateBase::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	// 게임 시작 시 첫 레벨부터 진행
+	UpdateHUD();
 	StartLevel();
+	
+	GetWorldTimerManager().SetTimer(
+		HUDUpdateTimerHandle,
+		this,
+		&ASpartaGameStateBase::UpdateHUD,
+		0.1f,
+		true
+	);
 }
 
 int32 ASpartaGameStateBase::GetScore() const
@@ -35,45 +48,56 @@ void ASpartaGameStateBase::AddScore(int32 Amount)
 
 void ASpartaGameStateBase::StartLevel()
 {
-	// 레벨 시작 시, 코인 개수 초기화
+	if (APlayerController* PlayerController = GetWorld()->GetFirstPlayerController())
+	{
+		if (ASpartaPlayerController* SpartaPlayerController = Cast<ASpartaPlayerController>(PlayerController))
+		{
+			SpartaPlayerController->ShowGameHUD();
+		}
+	}
+
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		USpartaGameInstance* SpartaGameInstance = Cast<USpartaGameInstance>(GameInstance);
+		if (SpartaGameInstance)
+		{
+			CurrentLevelIndex = SpartaGameInstance->CurrentLevelIndex;
+		}
+	}
+
 	SpawnedCoinCount = 0;
 	CollectedCoinCount = 0;
 
-	// 현재 맵에 배치된 모든 SpawnVolume을 찾아 아이템 40개를 스폰
 	TArray<AActor*> FoundVolumes;
 	UGameplayStatics::GetAllActorsOfClass(GetWorld(), ASpawnVolume::StaticClass(), FoundVolumes);
 
 	const int32 ItemToSpawn = 40;
 	
-	for (int32 i = 0; i < ItemToSpawn; i++)
+	if (FoundVolumes.Num() > 0)
 	{
-		if (FoundVolumes.Num() > 0)
+		ASpawnVolume* SpawnVolume = Cast<ASpawnVolume>(FoundVolumes[0]);
+		if (SpawnVolume)
 		{
-			ASpawnVolume* SpawnVolume = Cast<ASpawnVolume>(FoundVolumes[0]);
-			if (SpawnVolume)
+			for (int32 i = 0; i < ItemToSpawn; i++)
 			{
 				AActor* SpawnedActor = SpawnVolume->SpawnRandomItem();
-				// 만약 스폰된 액터가 코인 타입이라면 SpawnedCoinCount 증가
 				if (SpawnedActor && SpawnedActor->IsA(ACoinItem::StaticClass()))
 				{
-						SpawnedCoinCount++;
+					SpawnedCoinCount++;
 				}
-			}				
+			}
 		}
 	}
 
-	// 30초 후에 OnLevelTimeUp()가 호출되도록 타이머 설정
 	GetWorldTimerManager().SetTimer(
-		LevelTimerHandle,
-		this,
-		&ASpartaGameStateBase::OnLevelTimeUp,
-		LevelDuration,
-		false
+			LevelTimerHandle,
+			this,
+			&ASpartaGameStateBase::OnLevelTimeUp,
+			LevelDuration,
+			false
 	);
 
-	UE_LOG(LogTemp, Warning, TEXT("Level %d Start!, Spawned %d coin"),
-		CurrentLevelIndex + 1,
-		SpawnedCoinCount);
+	// UpdateHUD();
 }
 
 void ASpartaGameStateBase::OnLevelTimeUp()
@@ -125,6 +149,47 @@ void ASpartaGameStateBase::EndLevel()
 
 void ASpartaGameStateBase::OnGameOver()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Game Over!!"));
-	// 여기서 UI를 띄운다거나, 재시작 기능을 넣을 수도 있음
+	if (APlayerController* PlayerController = GetWorld()->GetFirstPlayerController())
+	{
+		if (ASpartaPlayerController* SpartaPlayerController = Cast<ASpartaPlayerController>(PlayerController))
+		{
+			SpartaPlayerController->SetPause(true);
+			SpartaPlayerController->ShowMainMenu(true);
+		}
+	}
+}
+
+void ASpartaGameStateBase::UpdateHUD()
+{
+	if (APlayerController* PlayerController = GetWorld()->GetFirstPlayerController())
+	{
+		ASpartaPlayerController* SpartaPlayerController = Cast<ASpartaPlayerController>(PlayerController);
+		{
+			if (UUserWidget* HUDWidget = SpartaPlayerController->GetHUDWidget())
+			{
+				if (UTextBlock* TimeText = Cast<UTextBlock>(HUDWidget->GetWidgetFromName(TEXT("Text_Time"))))
+				{
+					float RemainingTime = GetWorldTimerManager().GetTimerRemaining(LevelTimerHandle);
+					TimeText->SetText(FText::FromString(FString::Printf(TEXT("Time: %.1f"), RemainingTime)));
+				}
+				
+				if (UTextBlock* ScoreText = Cast<UTextBlock>(HUDWidget->GetWidgetFromName(TEXT("Text_Score"))))
+				{
+					if (UGameInstance* GameInstance = GetGameInstance())
+					{
+						USpartaGameInstance* SpartaGameInstance = Cast<USpartaGameInstance>(GameInstance);
+						if (SpartaGameInstance)
+						{
+							ScoreText->SetText(FText::FromString(FString::Printf(TEXT("Score: %d"), SpartaGameInstance->TotalScore)));
+						}
+					}
+				}
+				
+				if (UTextBlock* LevelIndexText = Cast<UTextBlock>(HUDWidget->GetWidgetFromName(TEXT("Text_Level"))))
+				{
+					LevelIndexText->SetText(FText::FromString(FString::Printf(TEXT("Level: %d"), CurrentLevelIndex + 1)));
+				}
+			}
+		}
+	}
 }

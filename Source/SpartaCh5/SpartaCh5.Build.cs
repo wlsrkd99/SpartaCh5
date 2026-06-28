@@ -8,7 +8,17 @@ public class SpartaCh5 : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
+		PublicDependencyModuleNames.AddRange(
+			new string[] { 
+				"Core", 
+				"CoreUObject", 
+				"Engine", 
+				"InputCore", 
+				"EnhancedInput",
+				"UMG",
+				"Niagara"
+			}
+		);
 
 		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule", "AIModule" });
 

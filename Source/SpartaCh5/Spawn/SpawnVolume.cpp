@@ -66,7 +66,7 @@ FVector ASpawnVolume::GetRandomPointInVolume() const
 	return BoxOrigin + FVector(
 	FMath::FRandRange(-BoxExtent.X, BoxExtent.X),
 	FMath::FRandRange(-BoxExtent.Y, BoxExtent.Y),
-	FMath::FRandRange(-BoxExtent.Z, BoxExtent.Z)
+	FMath::FRandRange(0, BoxExtent.Z)
 	);
 }
 
